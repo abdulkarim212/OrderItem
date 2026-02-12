@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Orders Pagination</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 30px;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 650px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #f2f2f2;
+        }
+
+        .controls {
+            margin-top: 15px;
+        }
+
+        button {
+            padding: 6px 12px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        .empty {
+            color: gray;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Orders Items List</h2>
+
+<table>
+    <thead>
+    <tr>
+        <th>Order No</th>
+        <th>Item ID</th>
+        <th>Qty</th>
+    </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+</table>
+
+<div class="controls">
+    <button id="prevBtn">Prev</button>
+    <span id="pageInfo"></span>
+    <button id="nextBtn">Next</button>
+</div>
+
+<script>
+
+    let page = 0;
+    const size = 5;
+
+    const tbody = document.getElementById("tableBody");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const pageInfo = document.getElementById("pageInfo");
+
+    function loadOrders() {
+
+        fetch(`/orders?page=${page}&size=${size}`)
+            .then(res => res.json())
+            .then(data => {
+
+                console.log("API DATA:", data); // debug
+
+                tbody.innerHTML = "";
+
+                if (!data.content || data.content.length === 0) {
+                    tbody.innerHTML =
+                        `<tr><td colspan="3" class="empty">No data</td></tr>`;
+                    return;
+                }
+
+                // LOOP ORDER -> ITEMS
+                data.content.forEach(order => {
+
+                    if (!order.items || order.items.length === 0) return;
+
+                    order.items.forEach(orderItem => {
+
+                        const orderNo = order.orderNo ?? "-";
+                        const itemId = orderItem.item?.id ?? "-";
+                        const qty = orderItem.qty ?? "-";
+
+                        const row = `
+                        <tr>
+                            <td>${orderNo}</td>
+                            <td>${itemId}</td>
+                            <td>${qty}</td>
+                        </tr>
+                    `;
+
+                        tbody.innerHTML += row;
+                    });
+                });
+
+                pageInfo.innerText =
+                    ` Page ${data.number + 1} of ${data.totalPages} `;
+
+                prevBtn.disabled = data.first;
+                nextBtn.disabled = data.last;
+            })
+            .catch(err => {
+                console.error("ERROR:", err);
+            });
+    }
+
+    prevBtn.onclick = () => {
+        if (page > 0) {
+            page--;
+            loadOrders();
+        }
+    };
+
+    nextBtn.onclick = () => {
+        page++;
+        loadOrders();
+    };
+
+    loadOrders();
+
+</script>
+
+</body>
+</html>
